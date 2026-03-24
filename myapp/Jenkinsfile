@@ -17,15 +17,24 @@ pipeline {
 
         stage('Upload to S3') {
             steps {
-                sh 'aws s3 cp myapp/target/*.war s3://my-ci-cd-project-1/'
+                sh 'aws s3 cp myapp/target/myapp.war s3://my-ci-cd-project-1/'
             }
         }
 
         stage('Deploy to Tomcat') {
             steps {
-                deploy adapters: [tomcat9(credentialsId: 'tomcat-creds',
-                path: '', url: 'http://3.93.182.27:8080')],
-                war: 'myapp/target/*.war'
+                withCredentials([usernamePassword(
+                    credentialsId: 'tomcat-creds',
+                    usernameVariable: 'USER',
+                    passwordVariable: 'PASS'
+                )]) {
+
+                    sh '''
+                    curl -v -u $USER:$PASS \
+                    -T myapp/target/myapp.war \
+                    "http://54.144.107.37:8080/manager/text/deploy?path=/myapp&update=true"
+                    '''
+                }
             }
         }
     }
